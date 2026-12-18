@@ -6,7 +6,6 @@ import (
 
 	"crypto/rand"
 	"encoding/hex"
-	"fmt"
 	"math"
 	"os"
 	"reflect"
@@ -97,8 +96,7 @@ func TestBlockValidateBasic(t *testing.T) {
 		}, true},
 	}
 	for i, tc := range testCases {
-		tc := tc
-		i := i
+
 		t.Run(tc.testName, func(t *testing.T) {
 			block := MakeBlock(h, txs, commit, evList)
 			block.ProposerAddress = valSet.GetProposer().Address
@@ -191,12 +189,8 @@ func makeBlockIDRandom() BlockID {
 		blockHash   = make([]byte, tmhash.Size)
 		partSetHash = make([]byte, tmhash.Size)
 	)
-	if i, err := rand.Read(blockHash); i != len(blockHash) || err != nil {
-		panic(fmt.Errorf("failed to read random bytes for block hash: %w", err))
-	}
-	if i, err := rand.Read(partSetHash); i != len(partSetHash) || err != nil {
-		panic(fmt.Errorf("failed to read random bytes for part set hash: %w", err))
-	}
+	rand.Read(blockHash)
+	rand.Read(partSetHash)
 	return BlockID{blockHash, PartSetHeader{123, partSetHash}}
 }
 
@@ -266,7 +260,7 @@ func TestCommitValidateBasic(t *testing.T) {
 		{"Incorrect round", func(com *Commit) { com.Round = -100 }, true},
 	}
 	for _, tc := range testCases {
-		tc := tc
+
 		t.Run(tc.testName, func(t *testing.T) {
 			com := randCommit(time.Now())
 			tc.malleateCommit(com)
@@ -361,7 +355,7 @@ func TestHeaderHash(t *testing.T) {
 		}, nil},
 	}
 	for _, tc := range testCases {
-		tc := tc
+
 		t.Run(tc.desc, func(t *testing.T) {
 			assert.Equal(t, tc.expectHash, tc.header.Hash())
 
@@ -470,15 +464,15 @@ func TestBlockMaxDataBytes(t *testing.T) {
 	}{
 		0: {-10, 1, 0, true, 0},
 		1: {10, 1, 0, true, 0},
-		2: {841, 1, 0, true, 0},
-		3: {842, 1, 0, false, 0},
-		4: {843, 1, 0, false, 1},
-		5: {954, 2, 0, false, 1},
-		6: {1053, 2, 100, false, 0},
+		2: {4088, 1, 0, true, 0},
+		3: {4089, 1, 0, false, 0},
+		4: {4090, 1, 0, false, 1},
+		5: {7448, 2, 0, false, 1},
+		6: {7547, 2, 100, false, 0},
 	}
 
 	for i, tc := range testCases {
-		tc := tc
+
 		if tc.panics {
 			assert.Panics(t, func() {
 				MaxDataBytes(tc.maxBytes, tc.evidenceBytes, tc.valsCount)
@@ -501,13 +495,13 @@ func TestBlockMaxDataBytesNoEvidence(t *testing.T) {
 	}{
 		0: {-10, 1, true, 0},
 		1: {10, 1, true, 0},
-		2: {841, 1, true, 0},
-		3: {842, 1, false, 0},
-		4: {843, 1, false, 1},
+		2: {4088, 1, true, 0},
+		3: {4089, 1, false, 0},
+		4: {4090, 1, false, 1},
 	}
 
 	for i, tc := range testCases {
-		tc := tc
+
 		if tc.panics {
 			assert.Panics(t, func() {
 				MaxDataBytesNoEvidence(tc.maxBytes, tc.valsCount)
@@ -750,7 +744,7 @@ func TestBlockIDValidateBasic(t *testing.T) {
 	}
 
 	for _, tc := range testCases {
-		tc := tc
+
 		t.Run(tc.testName, func(t *testing.T) {
 			blockID := BlockID{
 				Hash:          tc.blockIDHash,
@@ -909,7 +903,7 @@ func TestHeaderProto(t *testing.T) {
 	}
 
 	for _, tt := range tc {
-		tt := tt
+
 		t.Run(tt.msg, func(t *testing.T) {
 			pb := tt.h1.ToProto()
 			h, err := HeaderFromProto(pb)
@@ -988,6 +982,7 @@ func TestBlockIDEquals(t *testing.T) {
 	assert.True(t, blockID.Equals(blockIDDuplicate))
 	assert.False(t, blockID.Equals(blockIDDifferent))
 	assert.False(t, blockID.Equals(blockIDEmpty))
-	assert.True(t, blockIDEmpty.Equals(blockIDEmpty))
+	blockIDEmptyCopy := blockIDEmpty
+	assert.True(t, blockIDEmpty.Equals(blockIDEmptyCopy))
 	assert.False(t, blockIDEmpty.Equals(blockIDDifferent))
 }

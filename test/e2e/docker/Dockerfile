@@ -1,5 +1,5 @@
 # Multi-stage build Dockerfile for CometBFT end-to-end testing
-FROM golang:1.23-bookworm AS golang
+FROM golang:1.26.10-bookworm AS golang
 
 # Stage 1: Build environment - compiles the application and test node
 FROM cometbft/cometbft-db-testing:v0.14.3 AS build

@@ -578,7 +578,6 @@ func TestConnVectors(t *testing.T) {
 	}
 
 	for _, tc := range testCases {
-		tc := tc
 
 		pm := mustWrapPacket(tc.msg)
 		bz, err := pm.Marshal()
@@ -658,7 +657,6 @@ func TestMConnectionReceiveBufferAndCapacity(t *testing.T) {
 		},
 	}
 	for _, tc := range testCases {
-		tc := tc
 		t.Run(tc.name, func(t *testing.T) {
 			server, client := NetPipe()
 			defer server.Close()
