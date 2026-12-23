@@ -36,6 +36,19 @@ jobs:
         run: GOOS=${{ matrix.goos }} GOARCH=${{ matrix.goarch }} make build
         if: "env.GIT_DIFF != ''"
 
+  build_go_minimum:
+    name: Build CLI with minimum Go version
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GOTOOLCHAIN: local
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.25.0"
+      - run: go build -mod=readonly ./cmd/cometbft
+
   test_abci_cli:
     runs-on: ubuntu-latest
     needs: build
