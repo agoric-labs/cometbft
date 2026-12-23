@@ -1,6 +1,7 @@
 package evidence_test
 
 import (
+	"bytes"
 	"encoding/hex"
 	"fmt"
 	"sync"
@@ -178,14 +179,27 @@ func TestReactorsGossipNoCommittedEvidence(t *testing.T) {
 	// now update the state of the second reactor
 	pools[1].Update(state, types.EvidenceList{})
 	peer = reactors[0].Switch.Peers().List()[0]
-	ps = peerState{height}
-	peer.Set(types.PeerStateKey, ps)
+	// Simulate catch-up taking longer than a single fixed gossip wait.
+	catchUp := time.AfterFunc(500*time.Millisecond, func() {
+		peer.Set(types.PeerStateKey, peerState{height})
+	})
+	t.Cleanup(func() { catchUp.Stop() })
 
-	// wait to see that only two evidence is sent
-	time.Sleep(300 * time.Millisecond)
+	require.EventuallyWithT(t, func(c *assert.CollectT) {
+		pending, _ := pools[1].PendingEvidence(1000)
+		assert.ElementsMatch(c, evList[:2], pending)
+	}, timeout, 20*time.Millisecond, "peer did not receive the two pending evidence items")
 
-	peerEv, _ = pools[1].PendingEvidence(1000)
-	assert.EqualValues(t, []types.Evidence{evList[0], evList[1]}, peerEv)
+	// Keep observing after catch-up so early success cannot hide a late arrival.
+	require.Never(t, func() bool {
+		pending, _ := pools[1].PendingEvidence(10000)
+		for _, ev := range pending {
+			if bytes.Equal(evList[2].Hash(), ev.Hash()) {
+				return true
+			}
+		}
+		return false
+	}, 300*time.Millisecond, 20*time.Millisecond, "peer received committed evidence")
 }
 
 func TestReactorBroadcastEvidenceMemoryLeak(t *testing.T) {
@@ -398,7 +412,6 @@ func TestEvidenceVectors(t *testing.T) {
 	}
 
 	for _, tc := range testCases {
-		tc := tc
 
 		evi := make([]cmtproto.Evidence, len(tc.evidenceList))
 		for i := 0; i < len(tc.evidenceList); i++ {
